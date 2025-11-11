@@ -1,0 +1,232 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Losing Control</title>
+
+<!-- Ubuntu Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  header {
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  header img {
+    width: 230px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    background: transparent;
+  }
+
+  body {
+    background-color: #F2F2F2;
+    font-family: 'Ubuntu', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+  }
+
+  /* --- MAIN CONTAINER --- */
+  .game-container {
+    background-color: #ffffff;
+    width: 90%;
+    max-width: 650px;
+    border-radius: 25px;
+    padding: 25px;
+    margin-top: 25px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .game-container:hover {
+    transform: scale(1.01);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  }
+
+  /* --- HEADER WITH TITLE AND INSTRUCTIONS --- */
+  .header-box {
+    background-color: rgba(85, 152, 239, 0.23);
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .header-box h1 {
+    color: #1b2e4a;
+    font-weight: 700;
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+  }
+
+  .header-box p {
+    color: #1b2e4a;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* --- GAME CANVAS --- */
+  #canvas {
+    background: #f2f2f2;
+    display: block;
+    margin: 20px auto;
+    border: 3px solid #226EEE;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 500px;
+  }
+
+  /* --- CONTROLS --- */
+  .controls {
+    margin: 10px;
+    text-align: center;
+  }
+
+  label {
+    color: #1b2e4a;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  input[type=range] {
+    width: 200px;
+    accent-color: #5598ef;
+    margin: 0 8px;
+  }
+
+  input[type=checkbox] {
+    accent-color: #5598ef;
+    transform: scale(1.2);
+    margin-left: 5px;
+  }
+
+  #message {
+    margin-top: 15px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #1b2e4a;
+    text-align: center;
+    min-height: 25px;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <img src="https://i.postimg.cc/jjhKsB9K/logo.png" alt="Mind Route Logo">
+  </header>
+
+<div class="game-container">
+
+  <div class="header-box">
+    <h1>Losing Control</h1>
+    <p>Increase the speed and observe what happens with or without the steering damper.</p>
+  </div>
+
+  <canvas id="canvas" width="500" height="250"></canvas>
+
+  <div class="controls">
+    <label>Speed:
+      <input type="range" id="speed" min="0" max="100" value="20">
+      <span id="speedValue">20</span> km/h
+    </label><br><br>
+    <label>Damper:
+      <input type="checkbox" id="damper" checked> On
+    </label>
+  </div>
+
+  <div id="message"></div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const speedInput = document.getElementById('speed');
+const speedValue = document.getElementById('speedValue');
+const damperInput = document.getElementById('damper');
+const message = document.getElementById('message');
+
+let swing = 0;
+let crash = false;
+let running = true;
+
+// Motorcycle emoji
+const moto = "🏍️";
+
+// Draw the motorcycle on the canvas
+function drawBike() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(250, 150);
+  ctx.rotate(swing * Math.PI / 180);
+  ctx.font = "48px serif";
+  ctx.textAlign = "center";
+  ctx.fillText(moto, 0, 15);
+  ctx.restore();
+}
+
+// Update motorcycle movement
+function update() {
+  if (!running) return;
+  let speed = parseInt(speedInput.value);
+  let damper = damperInput.checked;
+  let instability = (speed / 10) * (damper ? 0.3 : 1.5);
+
+  swing += (Math.random() - 0.5) * instability;
+  swing *= (damper ? 0.9 : 0.98);
+
+  if (Math.abs(swing) > 45) {
+    crash = true;
+    running = false;
+    showCrashMessage();
+  }
+
+  drawBike();
+  if (running) requestAnimationFrame(update);
+}
+
+// Show crash message and auto-restart
+function showCrashMessage() {
+  message.textContent = "We lost control! Restarting the simulator...";
+  message.style.color = "#ff4d4d"
+  drawBike();
+  setTimeout(() => {
+    restart();
+  }, 2000);
+}
+
+// Auto restart
+function restart() {
+  crash = false;
+  swing = 0;
+  running = true;
+  message.textContent = "";
+  drawBike();
+  update();
+}
+
+// Update visual speed value
+speedInput.addEventListener('input', () => {
+  speedValue.textContent = speedInput.value;
+});
+
+// Start animation
+update();
+</script>
+</body>
+</html>
